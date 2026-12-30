@@ -62,7 +62,7 @@ PRESETS = {
 }
 PRESET_HELP = {
     "Standardfall (Voreinstellung)": "Zehn Szenarien, Streuung 35 %, Umlagerung an, Budget 95 % der mittleren Nachfrage.",
-    "Wenige Szenarien": "Nur fünf Szenarien: der Plan wackelt am stärksten, und die Stichprobe täuscht am meisten.",
-    "Ohne Umlagerung, knappes Budget": "Keine Umlagerung, Budget 85 %: der Plan reagiert empfindlicher auf die Stichprobe.",
+    "Wenige Szenarien": "Nur fünf Szenarien: Plan und Optimalwert schwanken stärker als bei zehn.",
+    "Ohne Umlagerung, knappes Budget": "Keine Umlagerung, Budget 85 %: Fehler des Plans kosten mehr.",
     "Hohe Streuung, weites Budget": "Streuung 50 % bei weitem Budget: viel Nachfrage-Rand, den zehn Szenarien kaum treffen.",
 }

@@ -32,6 +32,9 @@ from saa_visualization import build_costs, build_experiment, build_insample, bui
 st.set_page_config(page_title="Stichprobe statt Verteilung – Sebastian Hanisch", layout="wide")
 
 
+Z_NOTABLE_PCT = 3.0   # erst ab diesem Fehler (Betrag, in Prozent) nennt das Verdikt den Optimalwert eine Täuschung
+
+
 def _de(value: float, digits: int = 1) -> str:
     return f"{value:.{digits}f}".replace(".", ",")
 
@@ -77,8 +80,8 @@ with st.expander("So funktioniert SAA", expanded=True):
 1. **Ziehen:** S Szenarien der Nachfrage aus der Verteilung (hier: S Ziehungen mit Zurücklegen aus einer Referenzmenge von 600 gleich wahrscheinlichen Szenarien, die als „wahre“ Verteilung gilt).
 2. **Optimieren:** der Plan x_S, der auf diesen S Szenarien im Mittel am billigsten ist. Sein Optimalwert z ist das, was ein Modellierer „sieht“.
 3. **Prüfen:** dasselbe x_S auf der Referenzmenge ausgewertet: die **wahren Kosten**. Der Abstand zum besten Plan x* ist die **Lücke**.
-4. **Gepaart messen:** Wie optimistisch z ist, misst man auf derselben Stichprobe: x* dort ausgewertet minus z. Das hat kein Stichprobenrauschen, weil
-   beide Zahlen aus denselben Szenarien stammen.
+4. **Gepaart messen:** Wie optimistisch z ist, misst man auf derselben Stichprobe: x* dort ausgewertet minus z. Das streut viel weniger als der Vergleich mit dem
+   wahren Wert f*, weil beide Zahlen aus denselben Szenarien stammen.
         """
     )
 
@@ -147,10 +150,14 @@ st.caption("Der Plan aus der Stichprobe wackelt von Ziehung zu Ziehung deutlich 
 st.markdown("## ❓ Kernfrage: Kann man dem Stichprobenplan trauen?")
 verdict = verdict_of(d)
 if verdict == "plan_wackelt_kosten_kaum":
+    if abs(d.z_error_pct) >= Z_NOTABLE_PCT:
+        z_text = (f"Dass der Optimalwert der Stichprobe {_de(abs(d.z_error_pct))} % "
+                  f"{'unter' if d.z_error_pct < 0 else 'über'} dem wahren Wert liegt, ist die eigentliche Täuschung.")
+    else:
+        z_text = f"Der Optimalwert der Stichprobe liegt in dieser Ziehung nahe am wahren Wert (Abweichung {_de(abs(d.z_error_pct))} %)."
     st.info(
         f"**Der Plan wackelt, die Kosten kaum:** Der Stichprobenplan weicht um {_de(d.plan_dev_pct)} % vom besten Plan ab, kostet aber nur "
-        f"{_de(d.gap_pct, 2)} % mehr. Dass der Optimalwert der Stichprobe {_de(abs(d.z_error_pct))} % "
-        f"{'unter' if d.z_error_pct < 0 else 'über'} dem wahren Wert liegt, ist die eigentliche Täuschung."
+        f"{_de(d.gap_pct, 2)} % mehr. {z_text}"
     )
 elif verdict == "alles_nah":
     st.success(f"**Hier reicht die Stichprobe:** Plan {_de(d.plan_dev_pct)} % daneben, Mehrkosten {_de(d.gap_pct, 2)} %.")
@@ -180,7 +187,8 @@ if st.session_state.get("experiment_done") == exp_key:
     st.plotly_chart(build_experiment(rows), width="stretch", key="experiment_chart")
     st.caption("Beide Achsen logarithmisch. Balken: 10. bis 90. Perzentil der Lücke. Gestrichelt: Optimismus des Optimalwerts, gepaart gemessen.")
     st.plotly_chart(build_insample(rows), width="stretch", key="insample_chart")
-    st.caption("Jeder Punkt eine Ziehung: Optimalwert der Stichprobe gegen den wahren Wert. Er streut stark und liegt nicht systematisch auf einer Seite.")
+    st.caption("Jeder Punkt eine Ziehung: Optimalwert der Stichprobe gegen den wahren Wert. Er streut stark in beide Richtungen; im Erwartungswert liegt er unter dem "
+               "wahren Wert, dieser Versatz ist aber klein gegen die Streuung.")
     table = [
         {"S": r["s"], "Lücke Mittel (%)": round(r["gap"], 2), "Lücke Median (%)": round(r["gap_median"], 2),
          "Lücke 90. Perz. (%)": round(r["gap_p90"], 2), "Optimismus gepaart (%)": round(r["bias"], 2),
@@ -195,8 +203,8 @@ if st.session_state.get("experiment_done") == exp_key:
     else:
         worst = next(r for r in rows if r["s"] == need)
         st.info(
-            f"**Ab {need} Szenarien** liegt die mittlere Lücke unter {C.GAP_TARGET:.0f} %. Bei {need} Szenarien liegt das 90. Perzentil aber noch bei "
-            f"{_de(worst['gap_p90'], 2)} %, und der Optimalwert der Stichprobe streut mit sd {_de(worst['z_sd'])} %. "
+            f"In diesen {C.DRAWS} Ziehungen liegt die mittlere Lücke **ab {need} Szenarien** unter {C.GAP_TARGET:.0f} % (das Mittel ist dabei mit erheblicher Unsicherheit behaftet). "
+            f"Bei {need} Szenarien liegt das 90. Perzentil aber noch bei {_de(worst['gap_p90'], 2)} %, und der Optimalwert der Stichprobe streut mit sd {_de(worst['z_sd'])} %. "
             "Eine feste Faustregel gibt es nicht: andere Einstellungen verlangen anderes S."
         )
 else:
@@ -230,10 +238,13 @@ if st.session_state.get("lshaped_done") == (exp_key, int(size)):
         hide_index=True, width="stretch",
     )
     st.plotly_chart(build_lshaped(cmp_), width="stretch", key="lshaped_chart")
+    same = ("Alle drei Wege geben denselben Zielwert." if single.converged and multi.converged
+            else f"Mindestens eine Zerlegung hat nach {C.LSHAPED_MAX_ITER} Iterationen abgebrochen; ihr Zielwert kann vom Wert der erweiterten Form abweichen.")
+    faster = (" Der Solver löst die **erweiterte Form** hier trotzdem schneller als beide Zerlegungen: Die Zerlegung zeigt die Struktur, sie gewinnt auf diesem Lauf kein Tempo."
+              if cmp_["t_extensive"] < min(single.seconds, multi.seconds) else "")
     st.info(
-        f"Alle drei Wege geben denselben Zielwert. Der Mehrfachschnitt braucht {multi.iterations} statt {single.iterations} Iterationen, "
-        f"dafür {multi.cuts} statt {single.cuts} Schnitte. Der Solver löst die **erweiterte Form** hier trotzdem schneller als beide Zerlegungen: "
-        "Die Zerlegung zeigt die Struktur, sie gewinnt auf diesem Problem kein Tempo."
+        f"{same} Der Mehrfachschnitt braucht {multi.iterations} statt {single.iterations} Iterationen, "
+        f"dafür {multi.cuts} statt {single.cuts} Schnitte.{faster}"
     )
     st.caption("Startpunkt ist der Plan für die mittlere Nachfrage; Abbruch, wenn obere und untere Schranke auf 1e-6 relativ zusammenliegen.")
 else:
@@ -250,7 +261,7 @@ st.markdown(
 |---|---|---|
 | **Die Referenzmenge (600 Szenarien) ist die wahre Verteilung** | Das ist eine Setzung, damit die Verteilung exakt bekannt ist: Die Stichprobe zieht aus genau diesen 600 Szenarien. Eine echte Verteilung hat mehr Rand als 600 Punkte; seltene Ereignisse fehlen hier. | – |
 | **Stichprobe und Verteilung stimmen überein (unabhängige Ziehung)** | Bei verschobener Verteilung (Nachfrage-Trend, seltene Ereignisse fehlen in der Stichprobe) nützt mehr Szenarien aus der alten Verteilung nichts. | – |
-| **Der Erwartungswert ist das Ziel** | Ein Risikomaß am Rand der Verteilung (Tail-Kosten) braucht deutlich mehr Szenarien: der Plan hängt dann an nur (1 − α) · S Szenarien. | [CVaR-Demo](https://github.com/sebastian-hanisch/cvar-demo): Risiko als Ziel, Szenarienbedarf des Risikoplans |
+| **Der Erwartungswert ist das Ziel** | Ein Risikomaß am Rand der Verteilung (Tail-Kosten) braucht vermutlich mehr Szenarien, weil der Plan dann an nur (1 − α) · S Szenarien hängt. Hier nicht gemessen. | [CVaR-Demo](https://github.com/sebastian-hanisch/cvar-demo): Risiko als Ziel, mit Messung zum Szenarienbedarf |
 | **Eine Instanz, 24 Ziehungen je Szenarienzahl** | Die Mittelwerte enthalten einen Stichprobenfehler, die Verteilung ist schief: ein einzelner schlechter Ziehungsausreißer verschiebt das Mittel. Der Median steht deshalb daneben. | – |
 | **Kapazitäts-Vehikel mit festen Preisen** | Wie viele Szenarien man braucht, hängt an Streuung, Budget und Umlagerung (siehe die Presets) und lässt sich nicht aus einem Fall auf einen anderen übertragen. | – |
 """
@@ -267,8 +278,8 @@ $$\hat f_S(x)=c^\top x+\tfrac1S\sum_{s=1}^S Q(x,\xi_s),\qquad x_S\in\arg\min_x \
 
 **Drei Größen.** Die **Lücke** $f(x_S)-f(x^\ast)\ge 0$ ist der wahre Preis der Stichprobe. Der **Optimalwert** $z_S$ ist ein nach unten verzerrter Schätzer
 von $f(x^\ast)$, denn $\mathbb E[z_S]=\mathbb E[\min_x \hat f_S(x)]\le \min_x \mathbb E[\hat f_S(x)]=f(x^\ast)$ (das Minimum eines Mittels liegt unter dem Mittel
-des Minimums). Die **gepaarte Verzerrung** $\hat f_S(x^\ast)-z_S\ge 0$ misst genau diesen Optimismus auf derselben Stichprobe, ohne Stichprobenrauschen,
-und ihr Erwartungswert ist $f(x^\ast)-\mathbb E[z_S]$.
+des Minimums). Die **gepaarte Verzerrung** $\hat f_S(x^\ast)-z_S\ge 0$ misst diesen Optimismus auf derselben Stichprobe, mit viel kleinerem Rauschen als der
+Vergleich mit $f(x^\ast)$, und ihr Erwartungswert ist $f(x^\ast)-\mathbb E[z_S]$.
 
 **L-Shaped.** Das Teilproblem $Q(x,\xi_s)$ ist ein LP in $x$ als rechter Seite, also konvex in $x$; seine Dualpreise $m_s$ der Kapazitätszeilen liefern den Schnitt
 $Q(x,\xi_s)\ge Q(\bar x,\xi_s)+m_s^\top(x-\bar x)$. Der Master minimiert $c^\top x+\tfrac1S\sum_s\theta_s$ unter allen bisherigen Schnitten $\theta_s\ge Q_s(\bar x)+m_s^\top(x-\bar x)$

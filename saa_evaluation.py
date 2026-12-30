@@ -7,7 +7,7 @@ Begriffe (alle in Prozent der Kosten f* des besten Plans auf der Referenzmenge):
   z        Optimalwert der Stichprobe (in-sample), das, was ein Modellierer „sieht“
   f(x_S)   wahre Kosten des Stichprobenplans, ausgewertet auf der Referenzmenge
   Lücke    f(x_S) - f*   (immer >= 0, weil x* auf der Referenzmenge optimal ist)
-  Bias     f_S(x*) - z   gepaart auf DERSELBEN Stichprobe: in-sample-Optimismus ohne Stichprobenrauschen (immer >= 0)
+  Bias     f_S(x*) - z   gepaart auf DERSELBEN Stichprobe: in-sample-Optimismus, streut weniger als z - f* (immer >= 0)
   Planabw. |x_S - x*|_1 / sum(x*)"""
 
 from dataclasses import dataclass

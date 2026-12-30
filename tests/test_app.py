@@ -59,3 +59,15 @@ def test_experiment_and_lshaped_buttons_render_their_results():
     at.button[labels.index("L-Shaped rechnen")].click().run(timeout=TIMEOUT)
     assert not at.exception, [str(e) for e in at.exception]
     assert any("Mehrfachschnitt" in str(df.value.to_dict()) for df in at.dataframe)
+
+
+def test_verdict_does_not_call_a_hit_optimal_value_a_deception():
+    """S = 100, Ziehung 19: der Optimalwert der Stichprobe trifft den wahren Wert (Fehler -0,003 %)."""
+    at = _fresh_app()
+    at.slider(key="s_slider").set_value(100)
+    at.number_input(key="draw_input").set_value(19)
+    at.run(timeout=TIMEOUT)
+    text = " ".join(i.value for i in at.info)
+    assert "Der Plan wackelt, die Kosten kaum" in text
+    assert "eigentliche Täuschung" not in text
+    assert "nahe am wahren Wert" in text

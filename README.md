@@ -21,30 +21,30 @@ Dadurch ist die Verteilung exakt bekannt, und der Plan x* ist der beste für sie
 
 - **Ziehen und optimieren:** S Szenarien, der beste Plan x_S dafür, sein Optimalwert z (ein LP über die Stichprobe).
 - **Prüfen:** x_S auf den 600 Szenarien ausgewertet, die **wahren Kosten**; die **Lücke** ist der Abstand zum besten Plan.
-- **Gepaart messen:** der Optimismus des Optimalwerts als x* auf derselben Stichprobe minus z; beide Zahlen hängen an denselben Szenarien und enthalten kein Stichprobenrauschen.
+- **Gepaart messen:** der Optimismus des Optimalwerts als x* auf derselben Stichprobe minus z; beide Zahlen hängen an denselben Szenarien; das Rauschen ist dadurch viel kleiner als beim Vergleich mit dem besten Plan.
 - **Experiment:** je Szenarienzahl (5, 10, 20, 50, 100) 24 unabhängige Ziehungen, Mittel, Median und 10./90. Perzentil.
 - **L-Shaped (Abschnitt):** dieselbe Stichprobe mit Einzel- und Mehrfachschnitt zerlegt, gegen die erweiterte Form.
 
 ## Befunde (gemessen, keine Behauptungen)
 
-Mittel über 24 Ziehungen mit der Voreinstellung (Seed 7), in Prozent der Kosten des besten Plans; jede Aussage in `tests/test_claims.py` als Band belegt. Der Stichprobenfehler der Mittel
-ist erheblich, weil die Lücke schief verteilt ist; deshalb stehen Median und 90. Perzentil daneben.
+Mittel über 24 Ziehungen mit der Voreinstellung (Seed 7), in Prozent der Kosten des besten Plans; die Kernaussagen sind in `tests/test_claims.py` als Band belegt. Der Stichprobenfehler der Mittel
+ist erheblich, weil die Lücke schief verteilt ist; deshalb stehen Median und 90. Perzentil daneben. Zur Kontrolle gibt es eine Nachmessung mit 224 Ziehungen (`ev.one_draw` mit `ev.draw_seed(4, k, S)`, k = 0 bis 223), die nicht Teil der Tests ist.
 
 | Frage | Befund |
 |---|---|
-| **Wie groß ist die Lücke?** | Mittel 0,8 % bei 5 Szenarien, 0,5 % bei 10, 0,2 % bei 20, 0,16 % bei 50, 0,09 % bei 100 (90. Perzentil 1,0 / 1,4 / 0,3 / 0,5 / 0,3 %). Sie fällt etwa wie 1/S. |
-| **Wie sehr täuscht der Optimalwert?** | Er streut mit sd 15 % bei 5 Szenarien, 11 % bei 10, 7 % bei 20, 4,5 % bei 50, 3,9 % bei 100, in **beide** Richtungen. Der systematische Optimismus ist mit 0,85 / 0,45 / 0,23 / 0,14 / 0,09 % klein dagegen: Der „Fluch“ ist vor allem Streuung, nicht Verzerrung. |
+| **Wie groß ist die Lücke?** | Mittel 0,8 % bei 5 Szenarien, 0,5 % bei 10, 0,2 % bei 20, 0,16 % bei 50, 0,09 % bei 100 (90. Perzentil 1,0 / 1,4 / 0,3 / 0,5 / 0,3 %). Mit 224 Ziehungen: im Mittel 1,0 % bei 5 Szenarien (Median 0,39 %, Standardfehler 0,14), 0,7 % bei 10 (Median 0,22 %), 0,32 % bei 20. Sie fällt grob wie 1/S, nicht genau. |
+| **Wie sehr täuscht der Optimalwert?** | Er streut mit sd 15 % bei 5 Szenarien, 11 % bei 10, 7 % bei 20, 4,5 % bei 50, 3,9 % bei 100, in **beide** Richtungen. Der systematische Optimismus ist mit 0,85 / 0,45 / 0,23 / 0,14 / 0,09 % (bei 5 Szenarien mit 224 Ziehungen 1,3 %) klein dagegen: Der „Fluch“ ist vor allem Streuung, nicht Verzerrung. |
 | **Wackelt der Plan oder die Kosten?** | Der Plan: bei 20 Szenarien weicht er im Mittel um 7 % vom besten ab, bei 5 um 15 %. Die Kosten kaum: Median der Lücke unter 1 %. Viele Pläne sind fast gleich gut. |
-| **Wie viele Szenarien für 1 % mittlere Lücke?** | Voreinstellung 5, ohne Umlagerung und mit Budget 0,85 etwa 10, bei Streuung 50 % und weitem Budget etwa 20. Eine feste Faustregel gibt es nicht (Faktor 4 zwischen den Fällen). |
-| **L-Shaped gegen erweiterte Form** | Bei 100 Szenarien: Einzelschnitt rund 70 Iterationen (je ein Schnitt), Mehrfachschnitt rund 9 Iterationen mit insgesamt rund 900 Schnitten, beide denselben Zielwert wie die erweiterte Form (relative Abweichung unter 1e-5). Die erweiterte Form ist mit einem LP in 0,05 s die schnellste. |
+| **Wie viele Szenarien für 1 % mittlere Lücke?** | Mit 224 Ziehungen: Voreinstellung etwa 5 bis 10 (bei 5 liegt das Mittel mit 1,0 % an der Schwelle), ohne Umlagerung und mit Budget 0,85 etwa 10 bis 20 (bei 10: 1,04 %), bei Streuung 50 % und weitem Budget etwa 20 (bei 10: 1,8 %, bei 20: 0,91 %). Eine feste Faustregel gibt es nicht. |
+| **L-Shaped gegen erweiterte Form** | Bei 100 Szenarien: Einzelschnitt rund 70 Iterationen (je ein Schnitt), Mehrfachschnitt rund 9 Iterationen mit insgesamt rund 900 Schnitten, beide denselben Zielwert wie die erweiterte Form (relative Abweichung unter 1e-5). Die erweiterte Form (ein LP, Bruchteile einer Sekunde) ist die schnellste. |
 
 ## Ehrliche Grenzen
 
 - **Die Referenz ist gesetzt, nicht gefunden.** Die 600 Szenarien sind die Verteilung; eine echte Verteilung hat mehr Rand. Die Aussagen gelten für diese Verteilung.
-- **Eine Instanz, 24 Ziehungen je Szenarienzahl.** Die Mittel enthalten Stichprobenfehler (die Lücke ist schief, wenige schlechte Ziehungen bewegen das Mittel). Die Ordnung und die Größenordnung sind belastbar, einzelne Prozentzahlen nicht auf die zweite Stelle.
-- **Nur der Erwartungswert.** Ein Risikomaß am Rand braucht mehr Szenarien; das ist nicht gemessen.
+- **Eine Instanz, 24 Ziehungen je Szenarienzahl.** Die Mittel enthalten Stichprobenfehler (die Lücke ist schief, wenige schlechte Ziehungen bewegen das Mittel). Die Ordnung und die Größenordnung sind belastbar; einzelne Prozentzahlen können sich auch in der ersten Stelle ändern (5 Szenarien: 0,8 % aus 24, 1,0 % aus 224 Ziehungen).
+- **Nur der Erwartungswert.** Ein Risikomaß am Rand braucht vermutlich mehr Szenarien; das ist hier nicht gemessen (Messung in der [cvar-demo](https://github.com/sebastian-hanisch/cvar-demo)).
 - **Nur unabhängige Ziehungen aus einer festen Verteilung.** Ein Trend oder fehlende seltene Ereignisse in der Stichprobe sind nicht abgebildet.
-- **L-Shaped zeigt Struktur, nicht Tempo.** Auf diesem Problem schlägt die erweiterte Form beide Zerlegungen; wer den Gewinn der Zerlegung sucht, braucht deutlich größere oder ganzzahlige Probleme.
+- **L-Shaped zeigt Struktur, nicht Tempo.** Auf diesem Problem schlägt die erweiterte Form beide Zerlegungen; bei größeren oder ganzzahligen Problemen kann sich das ändern (nicht gemessen).
 
 ## Verifikation
 
