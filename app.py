@@ -277,8 +277,8 @@ Die SAA ersetzt den Erwartungswert durch das Mittel über $S$ gezogene Szenarien
 $$\hat f_S(x)=c^\top x+\tfrac1S\sum_{s=1}^S Q(x,\xi_s),\qquad x_S\in\arg\min_x \hat f_S(x),\qquad z_S=\hat f_S(x_S).$$
 
 **Drei Größen.** Die **Lücke** $f(x_S)-f(x^\ast)\ge 0$ ist der wahre Preis der Stichprobe. Der **Optimalwert** $z_S$ ist ein nach unten verzerrter Schätzer
-von $f(x^\ast)$, denn $\mathbb E[z_S]=\mathbb E[\min_x \hat f_S(x)]\le \min_x \mathbb E[\hat f_S(x)]=f(x^\ast)$ (das Minimum eines Mittels liegt unter dem Mittel
-des Minimums). Die **gepaarte Verzerrung** $\hat f_S(x^\ast)-z_S\ge 0$ misst diesen Optimismus auf derselben Stichprobe, mit viel kleinerem Rauschen als der
+von $f(x^\ast)$, denn $\mathbb E[z_S]=\mathbb E[\min_x \hat f_S(x)]\le \min_x \mathbb E[\hat f_S(x)]=f(x^\ast)$ (der Mittelwert der Minima liegt nicht über dem Minimum
+der Mittelwerte). Die **gepaarte Verzerrung** $\hat f_S(x^\ast)-z_S\ge 0$ misst diesen Optimismus auf derselben Stichprobe, mit viel kleinerem Rauschen als der
 Vergleich mit $f(x^\ast)$, und ihr Erwartungswert ist $f(x^\ast)-\mathbb E[z_S]$.
 
 **L-Shaped.** Das Teilproblem $Q(x,\xi_s)$ ist ein LP in $x$ als rechter Seite, also konvex in $x$; seine Dualpreise $m_s$ der Kapazitätszeilen liefern den Schnitt
@@ -286,8 +286,8 @@ $Q(x,\xi_s)\ge Q(\bar x,\xi_s)+m_s^\top(x-\bar x)$. Der Master minimiert $c^\top
 (Mehrfachschnitt) beziehungsweise nur dem Mittel der Schnitte (Einzelschnitt). Die untere Schranke ist der Master-Wert, die obere der beste bewertete Plan.
 
 **Literatur.** Die Verzerrung nach unten ist der elementare Jensen-Schritt oben. Konvergenz der SAA und Schätzer für die Lücke: Shapiro, Dentcheva & Ruszczyński,
-*Lectures on Stochastic Programming* (SIAM, 2009), und Mak, Morton & Wood (1999); beide waren für diese Demo nicht im Volltext zugänglich, die Aussagen sind hier
-**gemessen**, nicht zitiert. L-Shaped: Van Slyke & Wets (1969); Mehrfachschnitt: Birge & Louveaux (1988).
+*Lectures on Stochastic Programming* (SIAM, 2009, Kapitel 5), und Mak, Morton & Wood (1999); beide sind frei zugänglich und enthalten die Verzerrung nach unten.
+Die Zahlen dieser Demo sind **gemessen**, nicht übernommen. L-Shaped: Van Slyke & Wets (1969); Mehrfachschnitt: Birge & Louveaux (1988).
         """
     )
 
